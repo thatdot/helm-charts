@@ -14,6 +14,7 @@ ns="$KUBE_NAMESPACE"
 
 helm --namespace "$ns" uninstall influx
 helm --namespace "$ns" uninstall grafana
+kubectl --namespace "$ns" delete secret grafana-admin-credentials --ignore-not-found
 
 # Delete Grafana resources out of namespace
 kubectl delete clusterrole grafana-clusterrole
