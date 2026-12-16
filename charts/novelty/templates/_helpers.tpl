@@ -191,7 +191,10 @@ Webserver Config Section
 -Dthatdot.novelty.webserver.port={{ .Values.webserver.port }}
 -Dthatdot.novelty.webserver.use-tls={{ .Values.webserver.useTls }}
 -Dthatdot.novelty.webserver.use-mtls.enabled={{ .Values.webserver.useMTls.enabled }}
-{{- if and .Values.webserver.useMTls.trustStore .Values.webserver.useMTls.trustStore.path .Values.webserver.useMTls.trustStore.password }}
+{{- $mtls := include "novelty.webserverMTlsSecret" . | fromYaml }}
+{{- if $mtls.name }}
+-Dthatdot.novelty.webserver.use-mtls.trust-store.path=/etc/thatdot/webserver-mtls/{{ $mtls.truststoreKey }}
+{{- else if and .Values.webserver.useMTls.trustStore .Values.webserver.useMTls.trustStore.path .Values.webserver.useMTls.trustStore.password }}
 -Dthatdot.novelty.webserver.use-mtls.trust-store.path={{ .Values.webserver.useMTls.trustStore.path }}
 -Dthatdot.novelty.webserver.use-mtls.trust-store.password={{ .Values.webserver.useMTls.trustStore.password }}
 {{- end }}
@@ -258,5 +261,42 @@ livenessProbe:
 readinessProbe:
   {{- include "novelty.probeHandler" . | nindent 2 }}
   timeoutSeconds: 10
+{{- end }}
+{{- end }}
+
+{{/*
+Webserver mTLS truststore taken from a Kubernetes secret
+(webserver.useMTls.trustStore.existingSecret). The secret is mounted read-only. The password reaches the
+process as an environment variable, so it is not in JDK_JAVA_OPTIONS, which the JVM prints at startup.
+*/}}
+{{- define "novelty.webserverMTlsSecret" -}}
+{{- (.Values.webserver.useMTls.trustStore | default dict).existingSecret | default dict | toYaml }}
+{{- end }}
+
+{{- define "novelty.webserverTlsEnv" -}}
+{{- $mtls := include "novelty.webserverMTlsSecret" . | fromYaml }}
+{{- if $mtls.name }}
+- name: CONFIG_FORCE_thatdot_novelty_webserver_use__mtls_trust__store_password
+  valueFrom:
+    secretKeyRef:
+      name: {{ $mtls.name }}
+      key: {{ $mtls.passwordKey }}
+{{- end }}
+{{- end }}
+
+{{- define "novelty.webserverTlsVolumeMounts" -}}
+{{- if (include "novelty.webserverMTlsSecret" . | fromYaml).name }}
+- name: webserver-mtls
+  mountPath: /etc/thatdot/webserver-mtls
+  readOnly: true
+{{- end }}
+{{- end }}
+
+{{- define "novelty.webserverTlsVolumes" -}}
+{{- $mtls := include "novelty.webserverMTlsSecret" . | fromYaml }}
+{{- if $mtls.name }}
+- name: webserver-mtls
+  secret:
+    secretName: {{ $mtls.name }}
 {{- end }}
 {{- end }}

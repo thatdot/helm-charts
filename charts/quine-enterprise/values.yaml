@@ -29,9 +29,19 @@ webserver:
   useTls: false
   useMTls:
     enabled: false
-    # trustStore:
-    #   path: ""
-    #   password: ""
+    # Truststore that client certificates are checked against. Prefer
+    # existingSecret: the secret holds the truststore file and its password, and
+    # the password stays out of the pod spec and the startup log. The password
+    # must not end in a newline (use --from-literal, or a file written without
+    # one). The inline path and password are still honoured, but the password
+    # is then visible in the pod spec and printed in the log at startup.
+    trustStore:
+      existingSecret:
+        name: ""
+        truststoreKey: truststore.p12
+        passwordKey: password
+      path: ""
+      password: ""
     healthEndpoints:
       enabled: false
       port: 8081

@@ -49,6 +49,7 @@ spec:
               {{ include "novelty.prometheusJdkOptions" . | nindent 14 }}
               {{ .Values.extraJdkArgs }}
           {{- include "novelty.cassandraEnv" . | nindent 10 }}
+          {{- include "novelty.webserverTlsEnv" . | nindent 10 }}
           {{- if and .Values.oidc.enabled .Values.oidc.client.existingSecret.name }}
           - name: CONFIG_FORCE_thatdot_novelty_auth_oidc_full_client_id
             valueFrom:
@@ -87,11 +88,19 @@ spec:
           {{- include "novelty.probes" . | nindent 10 }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-          {{- with .Values.volumeMounts }}
+          {{- $tlsMounts := include "novelty.webserverTlsVolumeMounts" . }}
+          {{- if or .Values.volumeMounts $tlsMounts }}
           volumeMounts:
+            {{- with .Values.volumeMounts }}
             {{- toYaml . | nindent 12 }}
+            {{- end }}
+            {{- $tlsMounts | nindent 12 }}
           {{- end }}
-      {{- with .Values.volumes }}
+      {{- $tlsVolumes := include "novelty.webserverTlsVolumes" . }}
+      {{- if or .Values.volumes $tlsVolumes }}
       volumes:
+        {{- with .Values.volumes }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- $tlsVolumes | nindent 8 }}
       {{- end }}

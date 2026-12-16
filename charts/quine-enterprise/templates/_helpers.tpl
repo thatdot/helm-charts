@@ -112,7 +112,10 @@ Webserver Config Section
 -Dquine.webserver.port={{ .Values.webserver.port }}
 -Dquine.webserver.use-tls={{ .Values.webserver.useTls }}
 -Dquine.webserver.use-mtls.enabled={{ .Values.webserver.useMTls.enabled }}
-{{- if and .Values.webserver.useMTls.trustStore .Values.webserver.useMTls.trustStore.path .Values.webserver.useMTls.trustStore.password }}
+{{- $mtls := include "quine-enterprise.webserverMTlsSecret" . | fromYaml }}
+{{- if $mtls.name }}
+-Dquine.webserver.use-mtls.trust-store.path=/etc/thatdot/webserver-mtls/{{ $mtls.truststoreKey }}
+{{- else if and .Values.webserver.useMTls.trustStore .Values.webserver.useMTls.trustStore.path .Values.webserver.useMTls.trustStore.password }}
 -Dquine.webserver.use-mtls.trust-store.path={{ .Values.webserver.useMTls.trustStore.path }}
 -Dquine.webserver.use-mtls.trust-store.password={{ .Values.webserver.useMTls.trustStore.password }}
 {{- end }}
@@ -315,3 +318,39 @@ OIDC Configuration Section
 {{- end }}
 {{- end }}
 
+{{/*
+Webserver mTLS truststore taken from a Kubernetes secret
+(webserver.useMTls.trustStore.existingSecret). The secret is mounted read-only. The password reaches the
+process as an environment variable, so it is not in JDK_JAVA_OPTIONS, which the JVM prints at startup.
+*/}}
+{{- define "quine-enterprise.webserverMTlsSecret" -}}
+{{- (.Values.webserver.useMTls.trustStore | default dict).existingSecret | default dict | toYaml }}
+{{- end }}
+
+{{- define "quine-enterprise.webserverTlsEnv" -}}
+{{- $mtls := include "quine-enterprise.webserverMTlsSecret" . | fromYaml }}
+{{- if $mtls.name }}
+- name: CONFIG_FORCE_quine_webserver_use__mtls_trust__store_password
+  valueFrom:
+    secretKeyRef:
+      name: {{ $mtls.name }}
+      key: {{ $mtls.passwordKey }}
+{{- end }}
+{{- end }}
+
+{{- define "quine-enterprise.webserverTlsVolumeMounts" -}}
+{{- if (include "quine-enterprise.webserverMTlsSecret" . | fromYaml).name }}
+- name: webserver-mtls
+  mountPath: /etc/thatdot/webserver-mtls
+  readOnly: true
+{{- end }}
+{{- end }}
+
+{{- define "quine-enterprise.webserverTlsVolumes" -}}
+{{- $mtls := include "quine-enterprise.webserverMTlsSecret" . | fromYaml }}
+{{- if $mtls.name }}
+- name: webserver-mtls
+  secret:
+    secretName: {{ $mtls.name }}
+{{- end }}
+{{- end }}
