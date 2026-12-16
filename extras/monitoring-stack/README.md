@@ -71,3 +71,12 @@ login with a generated one. The old secret is then unused and can be deleted:
 ```
 kubectl -n thatdot-example delete secret grafana-admin-credentials
 ```
+
+This holds for the example as shipped, where Grafana keeps no data across
+restarts. If you added persistent storage or an external database to Grafana,
+the old login survives the upgrade. Reset it with:
+
+```
+kubectl -n thatdot-example exec deploy/grafana -- \
+  grafana cli admin reset-admin-password '<new password>'
+```
