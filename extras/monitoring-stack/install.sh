@@ -25,13 +25,6 @@ helm upgrade influx influxdb \
     --values influxdb-values.yaml
 
 # Grafana Helm chart
-# The admin login is generated on the first run and kept in a Kubernetes secret (see README.md)
-if ! kubectl get secret grafana-admin-credentials --namespace "$ns" > /dev/null 2>&1; then
-    kubectl create secret generic grafana-admin-credentials \
-        --namespace "$ns" \
-        --from-literal=admin-user=admin \
-        --from-literal=admin-password="$(LC_ALL=C head -c 24 /dev/urandom | base64)"
-fi
 helm upgrade grafana grafana \
     --repo https://grafana-community.github.io/helm-charts \
     --install \
