@@ -25,7 +25,6 @@ helm upgrade influx influxdb \
     --values influxdb-values.yaml
 
 # Grafana Helm chart
-kubectl apply -f grafana-secret.yaml --namespace "$ns"
 helm upgrade grafana grafana \
     --repo https://grafana-community.github.io/helm-charts \
     --install \

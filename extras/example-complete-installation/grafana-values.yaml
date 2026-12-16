@@ -1,7 +1,3 @@
-
-admin:
-  existingSecret: grafana-admin-credentials
-
 datasources:
  datasources.yaml:
    apiVersion: 1

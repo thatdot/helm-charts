@@ -56,9 +56,27 @@ kubectl -n thatdot-example port-forward deploy/grafana 3000:3000
 
 Log into the Grafana server with browser. "Quine" dashboard is preconfigured.
 
-**Note:** the defualt username/password is intended for internal use only. A stronger
-password should be used if exposing the Grafana to the open internet.
+The Grafana chart generates the admin password on the first install and keeps
+it in the `grafana` secret. The username is `admin`. Read the password with:
 
-* Username: `admin`
+```
+kubectl -n thatdot-example get secret grafana \
+  -o jsonpath='{.data.admin-password}' | base64 --decode
+```
 
-* Password: `admin`
+Earlier versions of this example shipped a fixed admin password in a
+`grafana-admin-credentials` secret. Running `install.sh` again replaces that
+login with a generated one. The old secret is then unused and can be deleted:
+
+```
+kubectl -n thatdot-example delete secret grafana-admin-credentials
+```
+
+This holds for the example as shipped, where Grafana keeps no data across
+restarts. If you added persistent storage or an external database to Grafana,
+the old login survives the upgrade. Reset it with:
+
+```
+kubectl -n thatdot-example exec deploy/grafana -- \
+  grafana cli admin reset-admin-password '<new password>'
+```
